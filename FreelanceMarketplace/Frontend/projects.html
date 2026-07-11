@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Projects - GigNexus</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="logo">GigNexus</a>
+            <nav>
+                <ul class="nav-links" id="main-nav">
+                    <li><a href="index.html" id="nav-home">Home</a></li>
+                    <li><a href="projects.html" id="nav-projects" class="active">Projects</a></li>
+                </ul>
+            </nav>
+            <div class="auth-buttons" id="nav-auth">
+                <!-- Dynamic -->
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-header" style="flex-wrap: wrap; gap: 20px; align-items: center;">
+                <div>
+                    <h2 class="section-title">Contract Opportunities</h2>
+                    <p style="color: var(--text-secondary); margin-top: 5px;">Discover open contracts or post a new contract requirement.</p>
+                </div>
+                <div id="client-actions-container">
+                    <!-- Post Project Button visible only to Clients -->
+                </div>
+            </div>
+
+            <!-- Search and Filter Bar -->
+            <div class="controls-row">
+                <input type="text" id="project-search" class="form-control search-input" placeholder="🔍 Search projects by title or description..." oninput="filterProjects()">
+                <select id="category-filter" class="form-control filter-select" onchange="filterProjects()">
+                    <option value="">All Categories</option>
+                    <option value="Web Development">Web Development</option>
+                    <option value="Graphic Design">Graphic Design</option>
+                    <option value="Content Writing">Content Writing</option>
+                    <option value="Digital Marketing">Digital Marketing</option>
+                </select>
+            </div>
+
+            <!-- Projects Grid -->
+            <div class="grid" id="all-projects-grid" style="margin-top: 30px;">
+                <div style="color: var(--text-secondary); text-align: center; grid-column: 1/-1; padding: 40px 0;">
+                    Loading projects...
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Post Project Modal -->
+    <div class="modal" id="post-project-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="toggleModal(false)">&times;</button>
+            <h3 class="form-title" style="margin-bottom: 20px; text-align: left;">Post a New Project</h3>
+            
+            <form id="post-project-form">
+                <div class="form-group">
+                    <label class="form-label" for="proj-title">Project Title</label>
+                    <input type="text" id="proj-title" class="form-control" placeholder="e.g. E-Commerce Website" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="proj-desc">Description</label>
+                    <textarea id="proj-desc" class="form-control" placeholder="Provide a detailed description of the project requirements..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="proj-cat">Category</label>
+                    <select id="proj-cat" class="form-control" required>
+                        <option value="Web Development">Web Development</option>
+                        <option value="Graphic Design">Graphic Design</option>
+                        <option value="Content Writing">Content Writing</option>
+                        <option value="Digital Marketing">Digital Marketing</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="proj-budget">Budget (₹)</label>
+                        <input type="number" id="proj-budget" class="form-control" placeholder="e.g. 50000" min="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="proj-deadline">Deadline</label>
+                        <input type="date" id="proj-deadline" class="form-control" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Publish Project</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 GigNexus. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        let allProjects = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = getUser();
+            if (user && user.role === "Client") {
+                const actionContainer = document.getElementById("client-actions-container");
+                actionContainer.innerHTML = `<button class="btn btn-primary" onclick="toggleModal(true)">+ Post Project</button>`;
+            }
+            loadProjects();
+        });
+
+        function toggleModal(show) {
+            const modal = document.getElementById("post-project-modal");
+            if (show) {
+                modal.classList.add("active");
+            } else {
+                modal.classList.remove("active");
+            }
+        }
+
+        async function loadProjects() {
+            const grid = document.getElementById("all-projects-grid");
+            try {
+                allProjects = await apiFetch("/projects/");
+                renderProjects(allProjects);
+            } catch (err) {
+                grid.innerHTML = `
+                    <div style="color: var(--danger); text-align: center; grid-column: 1/-1; padding: 40px 0;">
+                        Failed to fetch projects: ${err.message}
+                    </div>`;
+            }
+        }
+
+        function renderProjects(projects) {
+            const grid = document.getElementById("all-projects-grid");
+            const user = getUser();
+            
+            if (projects.length === 0) {
+                grid.innerHTML = `
+                    <div style="color: var(--text-secondary); text-align: center; grid-column: 1/-1; padding: 40px 0;">
+                        No matching projects found.
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = projects.map(p => {
+                // Determine CTA action
+                let ctaHtml = "";
+                if (!user) {
+                    ctaHtml = `<a href="login.html" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Login to Bid</a>`;
+                } else if (user.role === "Freelancer") {
+                    ctaHtml = `<a href="bids.html?project=${encodeURIComponent(p.project_title)}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Place Bid</a>`;
+                } else {
+                    ctaHtml = `<span style="font-size: 12px; color: var(--text-secondary);">Your Posting</span>`;
+                }
+
+                return `
+                    <div class="card">
+                        <h3 class="card-title">${p.project_title}</h3>
+                        <div class="card-meta">
+                            <span>📂 ${p.category}</span>
+                            <span>🏢 ${p.client_name}</span>
+                        </div>
+                        <p class="card-desc">${p.description}</p>
+                        <div class="card-meta" style="margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 10px; margin-bottom: 0;">
+                            <span>📅 Deadline: ${p.deadline}</span>
+                        </div>
+                        <div class="card-footer" style="border-top: none; padding-top: 10px;">
+                            <span class="card-price">₹${p.budget.toLocaleString()}</span>
+                            ${ctaHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterProjects() {
+            const query = document.getElementById("project-search").value.toLowerCase();
+            const category = document.getElementById("category-filter").value;
+
+            const filtered = allProjects.filter(p => {
+                const matchesSearch = p.project_title.toLowerCase().includes(query) || 
+                                     p.description.toLowerCase().includes(query);
+                const matchesCategory = category === "" || p.category === category;
+                return matchesSearch && matchesCategory;
+            });
+
+            renderProjects(filtered);
+        }
+
+        // Post Project Submission
+        document.getElementById("post-project-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const user = getUser();
+            if (!user || user.role !== "Client") return;
+
+            const payload = {
+                project_title: document.getElementById("proj-title").value.trim(),
+                description: document.getElementById("proj-desc").value.trim(),
+                category: document.getElementById("proj-cat").value,
+                budget: parseFloat(document.getElementById("proj-budget").value),
+                deadline: document.getElementById("proj-deadline").value,
+                client_name: user.name
+            };
+
+            try {
+                await apiFetch("/projects/add/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast("Project posted successfully!");
+                toggleModal(false);
+                document.getElementById("post-project-form").reset();
+                loadProjects(); // Refresh project list
+            } catch (err) {
+                showToast("Failed to post project: " + err.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>

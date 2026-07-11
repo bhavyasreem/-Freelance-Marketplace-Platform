@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Place Bid - GigNexus</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="logo">GigNexus</a>
+            <nav>
+                <ul class="nav-links" id="main-nav">
+                    <li><a href="index.html" id="nav-home">Home</a></li>
+                    <li><a href="projects.html" id="nav-projects">Projects</a></li>
+                </ul>
+            </nav>
+            <div class="auth-buttons" id="nav-auth">
+                <!-- Dynamic -->
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 40px 0; align-items: flex-start;">
+            <!-- Proposal Form -->
+            <div class="card" style="padding: 30px;">
+                <h2 class="form-title" style="text-align: left; margin-bottom: 20px;">Submit Bid Proposal</h2>
+                <form id="bid-form">
+                    <div class="form-group">
+                        <label class="form-label" for="bid-project">Select Project</label>
+                        <select id="bid-project" class="form-control" required>
+                            <option value="">-- Choose a Project --</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bid-amount">Bid Amount (₹)</label>
+                        <input type="number" id="bid-amount" class="form-control" placeholder="Enter bid budget (e.g. 45000)" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bid-proposal">Proposal Description</label>
+                        <textarea id="bid-proposal" class="form-control" placeholder="Describe how you plan to complete this project, estimated timeline, etc..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Submit Bid Proposal</button>
+                </form>
+            </div>
+
+            <!-- Freelancer's Proposal History -->
+            <div>
+                <h2 class="section-title" style="font-size: 22px;">My Bid Submissions</h2>
+                <div class="table-container" style="margin-top: 20px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Bid Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-bids-history">
+                            <tr><td colspan="3" style="text-align: center;">Loading submissions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 GigNexus. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        const user = getUser();
+        if (!user || user.role !== "Freelancer") {
+            showToast("Only registered Freelancers can submit bids.", "warning");
+            setTimeout(() => window.location.href = "login.html", 1500);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadProjectsDropdown();
+            loadMyBidsHistory();
+        });
+
+        async function loadProjectsDropdown() {
+            const dropdown = document.getElementById("bid-project");
+            try {
+                const projects = await apiFetch("/projects/");
+                if (projects.length === 0) {
+                    dropdown.innerHTML = `<option value="">No open projects available</option>`;
+                    return;
+                }
+
+                // Populate options
+                dropdown.innerHTML += projects.map(p => `
+                    <option value="${p.project_title}">${p.project_title} (Budget: ₹${p.budget.toLocaleString()})</option>
+                `).join('');
+
+                // Pre-select if project title passed in URL query param
+                const urlParams = new URLSearchParams(window.location.search);
+                const preselectedProject = urlParams.get("project");
+                if (preselectedProject) {
+                    dropdown.value = preselectedProject;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadMyBidsHistory() {
+            const tbody = document.getElementById("my-bids-history");
+            try {
+                const bids = await apiFetch("/bids/");
+                const myBids = bids.filter(b => b.freelancer_name.toLowerCase() === user.name.toLowerCase());
+                
+                if (myBids.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align: center;">No bids submitted yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = myBids.map(b => `
+                    <tr>
+                        <td><strong>${b.project_title}</strong></td>
+                        <td class="text-accent">₹${b.bid_amount.toLocaleString()}</td>
+                        <td><span class="badge badge-${b.status.toLowerCase()}">${b.status}</span></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--danger)">Failed to load.</td></tr>`;
+            }
+        }
+
+        document.getElementById("bid-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const projectTitle = document.getElementById("bid-project").value;
+            const amount = parseFloat(document.getElementById("bid-amount").value);
+            const proposal = document.getElementById("bid-proposal").value.trim();
+
+            if (!projectTitle) {
+                showToast("Please select a project.", "error");
+                return;
+            }
+
+            const payload = {
+                project_title: projectTitle,
+                freelancer_name: user.name,
+                bid_amount: amount,
+                proposal: proposal,
+                status: "Pending"
+            };
+
+            try {
+                await apiFetch("/bids/add/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast("Bid proposal submitted successfully!");
+                document.getElementById("bid-form").reset();
+                loadMyBidsHistory();
+            } catch (err) {
+                showToast("Failed to submit bid: " + err.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>

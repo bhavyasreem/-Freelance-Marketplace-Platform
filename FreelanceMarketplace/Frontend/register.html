@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Account - GigNexus</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="logo">GigNexus</a>
+            <nav>
+                <ul class="nav-links" id="main-nav">
+                    <li><a href="index.html" id="nav-home">Home</a></li>
+                    <li><a href="projects.html" id="nav-projects">Projects</a></li>
+                </ul>
+            </nav>
+            <div class="auth-buttons" id="nav-auth">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="form-container" style="max-width: 600px;">
+            <h2 class="form-title">Create an Account</h2>
+
+            <!-- Registration Type Tabs -->
+            <div class="tabs">
+                <div class="tab-btn active" id="tab-freelancer" onclick="setRegRole('Freelancer')">Freelancer</div>
+                <div class="tab-btn" id="tab-client" onclick="setRegRole('Client')">Client</div>
+            </div>
+
+            <!-- Freelancer Form -->
+            <form id="freelancer-form">
+                <div class="form-group">
+                    <label class="form-label" for="free-name">Full Name</label>
+                    <input type="text" id="free-name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="free-email">Email Address</label>
+                    <input type="email" id="free-email" class="form-control" placeholder="e.g. rahul@gmail.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="free-phone">Phone Number</label>
+                    <input type="tel" id="free-phone" class="form-control" placeholder="e.g. 9876543210" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="free-skills">Professional Skills (Comma separated)</label>
+                    <input type="text" id="free-skills" class="form-control" placeholder="e.g. React, Python, Django" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="free-exp">Experience (Years)</label>
+                        <input type="number" id="free-exp" class="form-control" placeholder="e.g. 3" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="free-rate">Hourly Rate ($)</label>
+                        <input type="number" id="free-rate" class="form-control" placeholder="e.g. 25" min="1" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Register as Freelancer</button>
+            </form>
+
+            <!-- Client Form -->
+            <form id="client-form" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label" for="client-company">Company Name</label>
+                    <input type="text" id="client-company" class="form-control" placeholder="e.g. Tech Solutions Pvt Ltd" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="client-contact">Contact Person</label>
+                    <input type="text" id="client-contact" class="form-control" placeholder="e.g. Anjali Verma" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="client-email">Company Email</label>
+                    <input type="email" id="client-email" class="form-control" placeholder="e.g. company@tech.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="client-phone">Phone Number</label>
+                    <input type="tel" id="client-phone" class="form-control" placeholder="e.g. 9988776655" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="client-location">Location</label>
+                    <input type="text" id="client-location" class="form-control" placeholder="e.g. Bangalore" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Register as Client</button>
+            </form>
+
+            <div style="margin-top: 25px; text-align: center; font-size: 14px; color: var(--text-secondary);">
+                Already have an account? <a href="login.html" class="text-accent" style="text-decoration: none; font-weight: 600;">Login Here</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 GigNexus. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        if (getUser()) {
+            window.location.href = "dashboard.html";
+        }
+
+        let currentRole = "Freelancer";
+
+        function setRegRole(role) {
+            currentRole = role;
+            const fTab = document.getElementById("tab-freelancer");
+            const cTab = document.getElementById("tab-client");
+            const fForm = document.getElementById("freelancer-form");
+            const cForm = document.getElementById("client-form");
+
+            if (role === "Freelancer") {
+                fTab.classList.add("active");
+                cTab.classList.remove("active");
+                fForm.style.display = "block";
+                cForm.style.display = "none";
+            } else {
+                cTab.classList.add("active");
+                fTab.classList.remove("active");
+                cForm.style.display = "block";
+                fForm.style.display = "none";
+            }
+        }
+
+        // Handle Freelancer Registration Submission
+        document.getElementById("freelancer-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                full_name: document.getElementById("free-name").value.trim(),
+                email: document.getElementById("free-email").value.trim().toLowerCase(),
+                phone: document.getElementById("free-phone").value.trim(),
+                skills: document.getElementById("free-skills").value.trim(),
+                experience: parseInt(document.getElementById("free-exp").value),
+                hourly_rate: parseFloat(document.getElementById("free-rate").value)
+            };
+
+            try {
+                const result = await apiFetch("/freelancers/add/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast("Freelancer account created successfully!");
+                
+                // Automatically log in the freelancer
+                setUser({
+                    id: result.freelancer_id,
+                    name: result.full_name,
+                    email: result.email,
+                    role: "Freelancer",
+                    skills: result.skills,
+                    experience: result.experience,
+                    hourly_rate: result.hourly_rate,
+                    phone: result.phone
+                });
+
+                setTimeout(() => window.location.href = "dashboard.html", 1000);
+            } catch (err) {
+                showToast("Registration failed: " + err.message, "error");
+            }
+        });
+
+        // Handle Client Registration Submission
+        document.getElementById("client-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                company_name: document.getElementById("client-company").value.trim(),
+                contact_person: document.getElementById("client-contact").value.trim(),
+                email: document.getElementById("client-email").value.trim().toLowerCase(),
+                phone: document.getElementById("client-phone").value.trim(),
+                location: document.getElementById("client-location").value.trim()
+            };
+
+            try {
+                const result = await apiFetch("/clients/add/", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast("Client account created successfully!");
+
+                // Automatically log in the client
+                setUser({
+                    id: result.client_id,
+                    name: result.company_name,
+                    email: result.email,
+                    role: "Client",
+                    contact_person: result.contact_person,
+                    phone: result.phone,
+                    location: result.location
+                });
+
+                setTimeout(() => window.location.href = "dashboard.html", 1000);
+            } catch (err) {
+                showToast("Registration failed: " + err.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>

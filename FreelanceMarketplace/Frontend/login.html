@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - GigNexus</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="logo">GigNexus</a>
+            <nav>
+                <ul class="nav-links" id="main-nav">
+                    <li><a href="index.html" id="nav-home">Home</a></li>
+                    <li><a href="projects.html" id="nav-projects">Projects</a></li>
+                </ul>
+            </nav>
+            <div class="auth-buttons" id="nav-auth">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="form-container">
+            <h2 class="form-title">Welcome Back</h2>
+            
+            <form id="login-form">
+                <!-- Role Tabs -->
+                <div class="tabs">
+                    <div class="tab-btn active" id="tab-freelancer" onclick="setRole('Freelancer')">Freelancer</div>
+                    <div class="tab-btn" id="tab-client" onclick="setRole('Client')">Client</div>
+                </div>
+
+                <input type="hidden" id="login-role" value="Freelancer">
+
+                <div class="form-group">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <input type="email" id="login-email" class="form-control" placeholder="Enter your email" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Login</button>
+            </form>
+
+            <div style="margin-top: 25px; text-align: center; font-size: 14px; color: var(--text-secondary);">
+                Don't have an account? <a href="register.html" class="text-accent" style="text-decoration: none; font-weight: 600;">Register Here</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 GigNexus. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (getUser()) {
+            window.location.href = "dashboard.html";
+        }
+
+        function setRole(role) {
+            document.getElementById("login-role").value = role;
+            
+            // Toggle active tabs styling
+            const fTab = document.getElementById("tab-freelancer");
+            const cTab = document.getElementById("tab-client");
+            
+            if (role === "Freelancer") {
+                fTab.classList.add("active");
+                cTab.classList.remove("active");
+            } else {
+                cTab.classList.add("active");
+                fTab.classList.remove("active");
+            }
+        }
+
+        document.getElementById("login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const role = document.getElementById("login-role").value;
+            const email = document.getElementById("login-email").value.trim().toLowerCase();
+
+            try {
+                if (role === "Freelancer") {
+                    const freelancers = await apiFetch("/freelancers/");
+                    const user = freelancers.find(f => f.email.toLowerCase() === email);
+                    if (user) {
+                        setUser({
+                            id: user.freelancer_id,
+                            name: user.full_name,
+                            email: user.email,
+                            role: "Freelancer",
+                            skills: user.skills,
+                            experience: user.experience,
+                            hourly_rate: user.hourly_rate,
+                            phone: user.phone
+                        });
+                        showToast("Login successful as Freelancer!");
+                        setTimeout(() => window.location.href = "dashboard.html", 1000);
+                    } else {
+                        showToast("No Freelancer account found with this email.", "error");
+                    }
+                } else {
+                    const clients = await apiFetch("/clients/");
+                    const user = clients.find(c => c.email.toLowerCase() === email);
+                    if (user) {
+                        setUser({
+                            id: user.client_id,
+                            name: user.company_name,
+                            email: user.email,
+                            role: "Client",
+                            contact_person: user.contact_person,
+                            phone: user.phone,
+                            location: user.location
+                        });
+                        showToast("Login successful as Client!");
+                        setTimeout(() => window.location.href = "dashboard.html", 1000);
+                    } else {
+                        showToast("No Client account found with this email.", "error");
+                    }
+                }
+            } catch (err) {
+                showToast("Connection to backend API failed: " + err.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>
