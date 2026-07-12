@@ -3,7 +3,7 @@ from pymongo import MongoClient
 import urllib.parse
 
 # Connection URI
-MONGO_URI = "mongodb+srv://ganeshmekala608_db_user:Ganesh%40143@cluster0.vfipasx.mongodb.net/"
+MONGO_URI = "mongodb+srv://bhavyasree3012:Bhavyasree1234@cluster0.zx7ka0h.mongodb.net/"
 
 try:
     client = MongoClient(MONGO_URI)

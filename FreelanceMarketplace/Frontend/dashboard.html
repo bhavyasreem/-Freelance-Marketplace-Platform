@@ -647,8 +647,7 @@
         });
 
         async function deleteAccount() {
-            // Commented out confirmation dialog for headless browser subagent automated testing
-            // if (!confirm("CRITICAL WARNING: Are you sure you want to delete your account? This action is permanent and cannot be undone.")) return;
+            if (!confirm("CRITICAL WARNING: Are you sure you want to delete your account? This action is permanent and cannot be undone.")) return;
             try {
                 if (user.role === "Freelancer") {
                     await apiFetch(`/freelancers/delete/${user.id}/`, { method: "DELETE" });
